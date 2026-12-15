@@ -368,7 +368,7 @@ const opcoesFormularios = useMemo(() => {
         Swal.fire({
             icon: 'error',
             title: 'Erro ao criar',
-            text: 'Não foi possível criar a pendência. Tente novamente.',
+            text: 'Não foi possível criar a pendência. Saia do sistema, realize o login e tente novamente.',
         });
     }
 };

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FaPen, FaRegPaperPlane, FaTrashAlt } from 'react-icons/fa';
 import { FaPencil, FaRotateLeft } from 'react-icons/fa6';
 import { atualizar_pendencia_admin, deletar_pendencia_admin } from '../../../api/pendencias/pendencias_utils';
-import { COLUNAS_PENDENCIAS, getData, useFiltrosColuna } from '../../../hooks/gestao/useFiltrosColuna';
+import { COLUNAS_PENDENCIAS, getData, useFiltrosColuna, useOrdenacaoColuna } from '../../../hooks/gestao/useFiltrosColuna';
 import { usePaginacao } from '../../../hooks/gestao/usePaginacao';
 import { useSelecaoLinhas } from '../../../hooks/gestao/useSelecaoLinhas';
 import AtualizarSelecionados from '../modals/AtualizarSelecionados';
@@ -12,6 +12,7 @@ import TabelaGen from '../tabela/TabelaGen';
 import usePopup from '../../../hooks/usePopup';
 import Popup from '../../common/Popup';
 import { toISODate } from '../../../utils/_geral/commonUtils';
+import BlocosPendencias from '../modals/BlocosPendencias';
 
 export const MAP_CRIACAO = {
     RETROATIVA: 'Retroativa',
@@ -22,6 +23,7 @@ export const MAP_CRIACAO = {
 
 const COLUNAS_FILTRO = {
     ...COLUNAS_PENDENCIAS,
+    profissionalNome: { get: (row) => (row.profissionalNome), ordem: 'asc' },
     data_referencia: { get: (row) => (row.data_referencia ? toISODate(row.data_referencia) : ''), ordem: 'desc' },
     criacao: {
         get: (row) => row.tipoCriacao || 'DESCONHECIDA',
@@ -41,6 +43,8 @@ const TabPendenciasEscala = ({
     const [isEditarModalOpen, setIsEditarModalOpen] = useState(false);
     const popup = usePopup()
 
+    const [isBlocosModalOpen, setIsBlocosModalOpen] = useState(false);
+
     const formulariosPorId = useMemo(
         () => new Map((formulariosOptions ?? []).map((f) => [f.value, f.label])),
         [formulariosOptions]
@@ -54,13 +58,6 @@ const TabPendenciasEscala = ({
         [dadosFiltrados, formulariosPorId]
     );
 
-    const dadosDesconhecidos = useMemo(
-        () => dadosComEscala.filter((row) => row.escala === 'FORMULARIO DESCONHECIDO'),
-        [dadosComEscala]
-    );
-
-    console.log(dadosDesconhecidos)
-
     const {
         colunaFiltros,
         setFiltroColuna,
@@ -70,9 +67,11 @@ const TabPendenciasEscala = ({
         dadosFiltrados: dadosColuna,
     } = useFiltrosColuna(dadosComEscala, COLUNAS_FILTRO);
 
+    const { ordenacao, alternarOrdenacao, dadosOrdenados } = useOrdenacaoColuna(dadosColuna, COLUNAS_FILTRO);
+
     const { page, setPage, pageSize, setPageSize, dadosPaginados } = usePaginacao(
-        dadosColuna,
-        [selectedPacienteId, filtros, colunaFiltros]
+        dadosOrdenados,
+        [selectedPacienteId, filtros, colunaFiltros, ordenacao]
     );
 
     const {
@@ -84,28 +83,6 @@ const TabPendenciasEscala = ({
         todosSelecionados,
         algunsSelecionados,
     } = useSelecaoLinhas(dadosColuna);
-
-    /*const gruposPendencias = useMemo(() => {
-        const MARGEM_MS = 60 * 1000;
-        const parse = (v) => (v ? new Date(String(v).replace(/(\.\d{3})\d+/, '$1')).getTime() : NaN);
-
-        const itens = dadosColuna
-            .map((row) => ({ row, t: parse(row.criadaEm ?? row.createdAt) }))
-            .filter((i) => !Number.isNaN(i.t))
-            .sort((a, b) => a.t - b.t);
-
-        const grupos = [];
-        itens.forEach((item) => {
-            const ultimo = grupos[grupos.length - 1];
-            if (ultimo && item.t - ultimo.fim <= MARGEM_MS) {
-                ultimo.fim = item.t;
-                ultimo.total += 1;
-            } else {
-                grupos.push({ inicio: item.t, fim: item.t, total: 1 });
-            }
-        });
-        return grupos;
-    }, [dadosColuna]);*/
 
     useEffect(() => {
         limparFiltrosColuna();
@@ -125,11 +102,26 @@ const TabPendenciasEscala = ({
         }
     };
 
+    const handleSubmitBloco = async (rows, payload) => {
+        const resultados = await Promise.allSettled(
+            rows.map((row) => atualizar_pendencia_admin(row?.id ?? row, payload))
+        );
+
+        const falhas = resultados.filter((r) => r.status === 'rejected').length;
+
+        await carregarDadosAdmin(true, selectedPacienteId);
+
+        if (falhas > 0) {
+            throw new Error(`${falhas} de ${rows.length} pendências não puderam ser atualizadas`);
+        }
+    };
+
     const columns = useMemo(
         () => [
             {
                 key: 'escala',
                 header: 'Escala',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.escala,
                     onChange: setFiltroColuna('escala'),
@@ -141,6 +133,7 @@ const TabPendenciasEscala = ({
             {
                 key: 'data_referencia',
                 header: 'Data de referência',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.data_referencia,
                     onChange: setFiltroColuna('data_referencia'),
@@ -151,6 +144,7 @@ const TabPendenciasEscala = ({
             {
                 key: 'criadaEm',
                 header: 'Criada em',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.criadaEm,
                     onChange: setFiltroColuna('criadaEm'),
@@ -159,8 +153,20 @@ const TabPendenciasEscala = ({
                 render: (row) => getData(row),
             },
             {
+                key: 'profissional',
+                header: 'Profissional',
+                sortable: true,
+                filter: {
+                    value: colunaFiltros.profissionalNome,
+                    onChange: setFiltroColuna('profissionalNome'),
+                    options: opcoes.profissionalNome
+                },
+                render: (row) => row?.profissionalNome ?? '-'
+            },
+            {
                 key: 'especialidade',
                 header: 'Especialidade',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.especialidade,
                     onChange: setFiltroColuna('especialidade'),
@@ -170,6 +176,7 @@ const TabPendenciasEscala = ({
             {
                 key: 'status',
                 header: 'Status',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.status,
                     onChange: setFiltroColuna('status'),
@@ -180,6 +187,7 @@ const TabPendenciasEscala = ({
             {
                 key: 'criacao',
                 header: 'Criação',
+                sortable: true,
                 filter: {
                     value: colunaFiltros.criacao,
                     onChange: setFiltroColuna('criacao'),
@@ -233,72 +241,50 @@ const TabPendenciasEscala = ({
     return (
         <>
             <div className="mx-4 mt-4 flex items-center justify-between text-sm text-slate-600">
-                <div className="flex gap-6 items-center">
-                    <span>
-                        {temFiltroColuna &&
-                            `${dadosColuna.length} de ${dadosFiltrados.length} pendências com os filtros`}{' '}
-                        {selectedRows.length > 0 && `(${selectedRows.length} selecionadas)`}
-                    </span>
-                    {selectedRows.length > 0 && (
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsEditarModalOpen(true)}
-                                className="bg-linear-to-r from-blue-700 via-purple-300 to-blue-700 bg-size-[200%_auto] bg-left px-3 py-1 text-white rounded-md transition-all duration-500 hover:bg-right flex gap-3 items-center"
-                            >
-                                <FaPencil />
-                                Atualizar selecionados
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleRemoverSelecionados(selectedRows)}
-                                className="bg-linear-to-r from-purple-300 via-rose-300 to-purple-300 bg-size-[200%_auto] bg-left px-3 py-1 text-white rounded-md transition-all duration-500 hover:bg-right flex gap-3 items-center"
-                            >
-                                <FaTrashAlt />
-                                Remover selecionados
-                            </button>
-                        </div>
+                <div className='w-full'>
+                    <div className="flex gap-6 items-center">
+                        <span>
+                            {temFiltroColuna &&
+                                `${dadosColuna.length} de ${dadosFiltrados.length} pendências com os filtros`}{' '}
+                            {selectedRows.length > 0 && `(${selectedRows.length} selecionadas)`}
+                        </span>
+                        {selectedRows.length > 0 && (
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsEditarModalOpen(true)}
+                                    className="bg-linear-to-r from-blue-700 via-purple-300 to-blue-700 bg-size-[200%_auto] bg-left px-3 py-1 text-white rounded-md transition-all duration-500 hover:bg-right flex gap-3 items-center"
+                                >
+                                    <FaPencil />
+                                    Atualizar selecionados
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleRemoverSelecionados(selectedRows)}
+                                    className="bg-linear-to-r from-purple-300 via-rose-300 to-purple-300 bg-size-[200%_auto] bg-left px-3 py-1 text-white rounded-md transition-all duration-500 hover:bg-right flex gap-3 items-center"
+                                >
+                                    <FaTrashAlt />
+                                    Remover selecionados
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                    {temFiltroColuna && (
+                        <button
+                            type="button"
+                            onClick={limparFiltrosColuna}
+                            className="font-medium bg-blue-700 text-white py-3 px-6 rounded-xl"
+                        >
+                            Limpar filtros das colunas
+                        </button>
                     )}
                 </div>
-                {temFiltroColuna && (
-                    <button
-                        type="button"
-                        onClick={limparFiltrosColuna}
-                        className="font-medium bg-blue-700 text-white py-3 px-6 rounded-xl"
-                    >
-                        Limpar filtros das colunas
+                <div className='w-full justify-end items-center flex px-4'>
+                    <button className='bg-linear-to-r from-blue-300 to-teal-500 py-2 px-6 rounded-lg font-semibold text-white' onClick={() => setIsBlocosModalOpen(true)}>
+                        Exibir blocos de pendências
                     </button>
-                )}
+                </div>
             </div>
-
-            {/*<details className={`mx-4 mt-4 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-3 py-2 w-fix max-h-100 overflow-y-scroll`}>
-                <summary className="cursor-pointer font-medium">
-                    {gruposPendencias.length} grupos de pendências
-                </summary>
-                <TabelaGen
-                    className="mx-0 mb-0 mt-2 w-full"
-                    columns={[
-                        {
-                            key: 'data',
-                            header: 'Data',
-                            render: (g) => `${toISODate(g.inicio)}`,
-                        },
-                        {
-                            key: 'hora',
-                            header: 'Hora',
-                            render: (g) => `${new Date(g.inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                        },
-                        {
-                            key: 'total',
-                            header: 'Pendências',
-                            render: (g) => g.total,
-                        },
-                    ]}
-                    data={gruposPendencias}
-                    getRowKey={(g) => g.inicio}
-                    emptyMessage="Nenhum grupo encontrado"
-                />
-            </details>*/}
 
             <TabelaGen
                 columns={columns}
@@ -313,6 +299,7 @@ const TabPendenciasEscala = ({
                 someSelected={algunsSelecionados}
                 selectAllLabel="Selecionar todas as pendências"
                 selectRowLabel="Selecionar pendência"
+                sort={{ ...ordenacao, onToggle: alternarOrdenacao }}
             />
 
             <Paginacao
@@ -329,6 +316,14 @@ const TabPendenciasEscala = ({
                 selected={selectedRows}
                 onSubmit={handleSubmit}
                 formulariosOptions={formulariosOptions}
+            />
+
+            <BlocosPendencias
+                open={isBlocosModalOpen}
+                onClose={() => setIsBlocosModalOpen(false)}
+                dados={dadosFiltrados}
+                onSubmitBloco={handleSubmitBloco}
+                formulariosPorId={formulariosPorId}
             />
 
             <Popup {...popup.props} />

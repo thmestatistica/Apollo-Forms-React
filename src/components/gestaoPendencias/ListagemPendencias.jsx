@@ -17,6 +17,7 @@ import TabAgendamentosFuturos from './tabs/TabAgendamentosFuturos';
 import { useAuth } from '../../hooks/useAuth'
 import usePopup from '../../hooks/usePopup';
 import Popup from '../common/Popup';
+import BlocosPendencias from './modals/BlocosPendencias';
 
 const TABS_PENDENCIAS = [
     { id: 'escala', label: 'Pendências de escala', icon: FaSheetPlastic },
@@ -131,6 +132,7 @@ const ListagemPendencias = ({ accessMode, allowedPatientIds }) => {
                                 selectedPacienteId={selectedPacienteId}
                                 dadosSessoes={answeredLast}
                                 profissionaisOptions={profissionaisOptions}
+                                agendamentos={agendamentos}
                             />
                         )}
 
