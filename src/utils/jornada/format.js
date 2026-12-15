@@ -63,6 +63,26 @@ export const normalizarIdAgendamento = (id) => {
     return String(id).trim();
 };
 
+export const ehTipoMatriz = (tipo) => tipo === "MATRIZ" || tipo === "MATRIX";
+
+export const ehRespostaMatriz = (resposta) => {
+    let dados = resposta;
+
+    if (typeof resposta === 'string') {
+        try {
+            dados = JSON.parse(resposta);
+        } catch {
+            return false;
+        }
+    }
+
+    return Boolean(
+        dados &&
+        Array.isArray(dados.columns) &&
+        Array.isArray(dados.data)
+    );
+};
+
 export const processarProntuario = (dadosBrutos, agendamentos = [], criterioOrdenacao = 'agendamento') => {
     if (!dadosBrutos || !Array.isArray(dadosBrutos)) return [];
     
@@ -94,7 +114,7 @@ export const processarProntuario = (dadosBrutos, agendamentos = [], criterioOrde
         }
         
         let valor = item.valor_resposta;
-        if (tipo_pergunta !== "MATRIZ" && valor && typeof valor === 'string' && valor.trim().startsWith('[') && valor.trim().endsWith(']')) {
+        if (!ehTipoMatriz(tipo_pergunta) && valor && typeof valor === 'string' && valor.trim().startsWith('[') && valor.trim().endsWith(']')) {
             valor = valor.replace(/["[\]]/g, '');
         }
         if (tipo_pergunta === "SELECAO_UNICA" || tipo_pergunta === "SELECAO_MULTIPLA") {

@@ -9,6 +9,7 @@ import {
 
 import LogoApollo from "./../../assets/logo_apollo.png"
 import TabelaPDF from "./TabelaPdf";
+import { ehRespostaMatriz, ehTipoMatriz } from "../../utils/jornada/format.js";
 
 const styles = StyleSheet.create({
     page: {
@@ -146,7 +147,7 @@ export default function RelatorioPacientePDF({
                         }
 
                         const tipoPergunta = resp.tipo_resposta_esperada || "—";
-                        if (tipoPergunta === "MATRIZ") {
+                        if (ehTipoMatriz(tipoPergunta) || ehRespostaMatriz(resp.resposta)) {
                             // Prepara a variável para receber o objeto
                             let dadosTabela = null;
 
