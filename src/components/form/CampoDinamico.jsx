@@ -587,7 +587,7 @@ const CampoDinamico = ({ campo, initialValues = {}, onFieldChange = null}) => {
                     {label}
                 </label>
             ) : (
-                <label htmlFor={nome} className="font-medium text-sm">
+                <label htmlFor={nome} className={`font-medium text-sm ${tipoReal === "TEXTO_TOPICO" ? "bg-apollo-200/20 py-2 px-3 rounded-xl" : null}`}>
                     {label}
                 </label>
             )}
