@@ -1129,7 +1129,7 @@ function EditTela() {
                     </div>
                   )}
                   <div
-                    className={`draggable-card border rounded-xl p-4 shadow-sm transition-all duration-200 ${q?.inativa === true ? "opacity-50" : ""} ${dragIndex === i ? "ring-2 ring-apollo-200 shadow-lg scale-[0.99] bg-gray-50" : ""} ${dragOverIndex === i ? "" : ""}`}
+                    className={`draggable-card border rounded-xl p-4 shadow-sm transition-all duration-200 ${q?.metadados_pergunta?.tipo_real === "TEXTO_TOPICO" ? " bg-linear-to-t from-purple-600/30 to-indigo-500/40" : null} ${q?.inativa === true ? "opacity-50" : ""} ${dragIndex === i ? "ring-2 ring-apollo-200 shadow-lg scale-[0.99] bg-gray-50" : ""} ${dragOverIndex === i ? "" : ""}`}
                     data-q-index={i}
                     onDragOver={(e) => onDragOver(i, e)}
                     onDrop={(e) => onDrop(i, e)}
