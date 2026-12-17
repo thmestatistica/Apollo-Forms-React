@@ -4,7 +4,9 @@ import {
     extrairIdAgendamento,
     normalizarIdAgendamento,
     formatarNome,
-    formatarDataHoraBR
+    formatarDataHoraBR,
+    ehTipoMatriz,
+    ehRespostaMatriz
 } from "../../utils/jornada/format.js";
 import { formatarData, formatarHora } from "../../utils/format/formatar_utils.js";
 import TabelaMatriz from "./TabelaMatriz.jsx";
@@ -295,7 +297,7 @@ const ProntuarioItem = React.memo(({ item, agendamentos, pacienteDetalhes, profi
                         item.respostas.map((r, i) => {
                             const tipo = r.tipo_resposta_esperada || "—";
 
-                            if (tipo === "MATRIZ") {
+                            if (ehTipoMatriz(tipo) || ehRespostaMatriz(r.resposta)) {
                                 return (
                                     <div key={i} className="mb-3 border-b border-gray-100 pb-2 last:border-0">
                                         <p className="font-bold text-gray-700 text-sm mb-1">{r.pergunta}</p>

@@ -1,6 +1,5 @@
 import React from 'react';
 
-
 const TabelaMatriz = ({ resposta }) => {
     if (!resposta) return null;
 
