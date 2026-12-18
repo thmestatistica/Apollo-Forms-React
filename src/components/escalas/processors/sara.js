@@ -10,7 +10,7 @@ export const processarSARA = (respostas) => {
         "nome_curto": "SARA",
         "calculo": "Escore = p1 + p2 + p3 + p4 + ((p5 + p6) / 2) + p7 + p8 + p9 + p10",
         "calculo_processado": "Padronização Radar = 10 - ((base / 42) × 10)",
-        "interpretacao": "O escore bruto é a soma da pontuação individual de cada pergunta. Valor mínimo = 0; Valor máximo = 38. O escore padronizado lineariza a relação de tal que forma que uma resposta máxima (38 no escore bruto) seja um valor no radar igual a 10. O valor mínimo fica com 0 e qualquer outra pontuação está interpolada linearmente"
+        "interpretacao": "O escore bruto é a soma da pontuação individual de cada pergunta. Valor mínimo = 0; Valor máximo = 42. O escore padronizado lineariza a relação de tal que forma que uma resposta máxima (42 no escore bruto) seja um valor no radar igual a 10. O valor mínimo fica com 0 e qualquer outra pontuação está interpolada linearmente"
     };
 }
 
