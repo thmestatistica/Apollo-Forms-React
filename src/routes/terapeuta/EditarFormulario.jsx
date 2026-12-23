@@ -42,7 +42,8 @@ import {
 } from "../../utils/form/conditionalQuestions.js";
 import { OPCOES_ESPECIALIDADES } from "../../utils/_geral/commonUtils.js";
 
-const IDS_COM_ESCORE = Object.keys(scaleProcessors).map(Number).filter(id => id !== 54);
+export const FORMULARIOS_EXCECAO = [53, 118];
+export const IDS_COM_ESCORE = Object.keys(scaleProcessors).map(Number).filter(id => !FORMULARIOS_EXCECAO.includes(id));
 
 const OPCOES_DIAGNOSTICOS = [
     { value: 'AVC', label: 'AVC' },

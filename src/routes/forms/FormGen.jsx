@@ -22,6 +22,8 @@ import { scaleProcessors } from "../../components/escalas/ProcessScales.jsx";
 import { createPayloadForScore, createScore } from "../../api/scores/scores_utils.js";
 import { carregar_ultimas_respostas_form } from "../../api/forms/forms_utils.js";
 
+import { processarCalculos } from "../../utils/form/processarCalculos.js";
+
 const CACHE_DURATION = 3 * 24 * 60 * 60 * 1000; // 3 dias em milisegundos
 const REGEX_CAMPO_ESPECIALIDADE = /especialidade/i;
 
@@ -460,7 +462,7 @@ const FormularioGenerico = () => {
             mensagensErro.push("Falha ao salvar respostas.");
         }
 
-        if (resultados.enviar?.ok) {
+        /*if (resultados.enviar?.ok) {
             const processor = scaleProcessors[pendEscala?.formularioId ?? id_form ?? null];
             // console.log(pendEscala)
             // console.log(pendencia)
@@ -492,7 +494,7 @@ const FormularioGenerico = () => {
                             ${JSON.stringify(resultado, null, 2)}
                         </pre>
                     `
-                });*/
+                });
 
 
                 //console.log("RESULTADO", resultado)
@@ -517,8 +519,40 @@ const FormularioGenerico = () => {
                 }
                 setSubmitting(false);
             }
+        }*/
+
+        if (resultados.enviar?.ok) {
+            try {
+                const formId = Number(pendEscala?.formularioId ?? id_form);
+                const { temCalculos, escores, falhas } = await processarCalculos(formId, respostasToScales);
+                let itens = escores;
+
+                const processor = scaleProcessors[formId];
+                if (!temCalculos && processor) {
+                    const formatadas = Object.entries(respostasToScales)
+                        .map(([perguntaId, resposta]) => ({ perguntaId, resposta }));
+                    const resultado = IDS_FORMS_DEPENDENCIAS_IDADE_SEXO.includes(formId)
+                        ? processor(formatadas, pendencia?.["Idade"], pendencia?.["SexoBiologico"])
+                        : processor(formatadas);
+                    itens = [resultado].flat();
+                }
+
+                for (const item of itens) {
+                    const payload = await createPayloadForScore(pendEscala, payloadRespostas, item);
+                    const res = await createScore(payload);
+                    if (!res.ok) falhas.push(item.descricao);
+                }
+
+                if (falhas.length) {
+                    await Swal.fire({ icon: "warning", title: "Respostas salvas, mas há escores pendentes", text: falhas.join(", ") });
+                }
+            } catch (err) {
+                console.error("Erro ao processar escores:", err);
+                await Swal.fire({ icon: "warning", title: "Respostas salvas, mas o escore não foi calculado" });
+            }
         }
-        //--------------------------------------------------------
+
+        //----*----------------------------------------------------
         //
         // Concluir pendência de escala (se aplicável)
         if (!houveErro && pendEscala?.id) {

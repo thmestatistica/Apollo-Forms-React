@@ -30,6 +30,7 @@ import {
   validateConditionalRules,
 } from "../../utils/form/conditionalQuestions.js";
 import { scaleProcessors } from "../../components/escalas/ProcessScales.jsx";
+import { IDS_COM_ESCORE } from "./EditarFormulario.jsx";
 
 // Tipos permitidos em células da Matriz
 const MATRIZ_CELL_TYPES = [
@@ -65,8 +66,8 @@ const normalizeMatrizConfigLinhas = (config, linhas) => {
     ? config
     : config && typeof config === "object"
       ? Object.keys(config)
-          .sort((a, b) => Number(a) - Number(b))
-          .map((key) => config[key])
+        .sort((a, b) => Number(a) - Number(b))
+        .map((key) => config[key])
       : [];
 
   return Array.from({ length: linhas }, (_, index) => {
@@ -179,11 +180,10 @@ function EditTela() {
   const [pendingFocusIndex, setPendingFocusIndex] = useState(null);
 
 
+  // Profissional com ID 17 (TI) tem acesso irrestrito para manutenção, mesmo em formulários de escore
   const isBlocked = useMemo(() => {
-    // Profissional com ID 17 (TI) tem acesso irrestrito para manutenção, mesmo em formulários de escore
     if (Number(user?.profissionalId) === 17) return false;
-    const blockedIds = Object.keys(scaleProcessors).map(Number);
-    return blockedIds.includes(Number(id_form));
+    return IDS_COM_ESCORE.includes(Number(id_form));
   }, [id_form, user]);
 
   /**
@@ -231,31 +231,31 @@ function EditTela() {
       // Normalização do payload de perguntas vindo da API
       const normalized = Array.isArray(perguntasData)
         ? perguntasData.map((p, idx) => ({
-            id: p?.pergunta_id ?? p?.id ?? undefined,
-            chave_pergunta: p?.chave_pergunta ?? `tmp_${idx + 1}`,
-            texto: p?.texto_pergunta ?? "Pergunta",
-            tipo: p?.tipo_resposta_esperada ?? "TEXTO_LIVRE",
-            ordem: p?.ordem_pergunta ?? idx + 1,
-            inativa: p?.inativa === true,
-            obrigatoria: p?.obrigatoria === true,
-            metadados_pergunta:
-              p?.tipo_resposta_esperada === "MATRIZ"
-                ? normalizeMatrizMetadata(p?.metadados_pergunta)
-                : p?.tipo_resposta_esperada === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE
-                  ? normalizeConditionalMetadata(p?.metadados_pergunta ?? {}, p?.opcoes_resposta ?? [])
+          id: p?.pergunta_id ?? p?.id ?? undefined,
+          chave_pergunta: p?.chave_pergunta ?? `tmp_${idx + 1}`,
+          texto: p?.texto_pergunta ?? "Pergunta",
+          tipo: p?.tipo_resposta_esperada ?? "TEXTO_LIVRE",
+          ordem: p?.ordem_pergunta ?? idx + 1,
+          inativa: p?.inativa === true,
+          obrigatoria: p?.obrigatoria === true,
+          metadados_pergunta:
+            p?.tipo_resposta_esperada === "MATRIZ"
+              ? normalizeMatrizMetadata(p?.metadados_pergunta)
+              : p?.tipo_resposta_esperada === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE
+                ? normalizeConditionalMetadata(p?.metadados_pergunta ?? {}, p?.opcoes_resposta ?? [])
                 : p?.metadados_pergunta ?? {},
-            opcoes: Array.isArray(p?.opcoes_resposta)
-              ? p.opcoes_resposta.map((o) => {
-                  if (typeof o === "object") {
-                    return {
-                      valor: o?.valor ?? o?.value ?? o?.id ?? String(o?.label ?? "opcao"),
-                      label: o?.label ?? o?.nome ?? String(o?.valor ?? "opcao"),
-                    };
-                  }
-                  return { valor: o, label: String(o) };
-                })
-              : [],
-          }))
+          opcoes: Array.isArray(p?.opcoes_resposta)
+            ? p.opcoes_resposta.map((o) => {
+              if (typeof o === "object") {
+                return {
+                  valor: o?.valor ?? o?.value ?? o?.id ?? String(o?.label ?? "opcao"),
+                  label: o?.label ?? o?.nome ?? String(o?.valor ?? "opcao"),
+                };
+              }
+              return { valor: o, label: String(o) };
+            })
+            : [],
+        }))
         : [];
       setQuestions(normalized);
       setFormInfo(infoData ?? null);
@@ -533,7 +533,7 @@ function EditTela() {
       const q = { ...arr[qIndex] };
       const meta = normalizeMatrizMetadata(q.metadados_pergunta);
       const titleKey = type === "linha" ? "titulo_linhas" : "titulo_colunas";
-      
+
       const newTitles = [...(meta[titleKey] || [])];
       newTitles[index] = value;
       q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, [titleKey]: newTitles });
@@ -549,7 +549,7 @@ function EditTela() {
       const meta = normalizeMatrizMetadata(q.metadados_pergunta);
       const config = [...meta.config_linhas];
       const rowConfig = { ...(config[rowIndex] ?? createDefaultMatrizRowConfig()) };
-      
+
       rowConfig.tipo = newType;
       if (newType !== "selecao_unica" && newType !== "selecao_multipla") {
         rowConfig.opcoes = [];
@@ -566,64 +566,64 @@ function EditTela() {
 
   const addMatrizRowOption = (qIndex, rowIndex) => {
     setQuestions((prev) => {
-        const arr = [...prev];
-        const q = { ...arr[qIndex] };
-        const meta = normalizeMatrizMetadata(q.metadados_pergunta);
-        const config = [...meta.config_linhas];
-        const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
-        
-        const nextIdx = (rowConfig.opcoes?.length ?? 0) + 1;
-        const newOpt = { valor: `opcao_${nextIdx}`, label: `Opção ${nextIdx}` };
-        rowConfig.opcoes = [...(rowConfig.opcoes ?? []), newOpt];
-        
-        config[rowIndex] = rowConfig;
-        q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
-        arr[qIndex] = q;
-        return arr;
+      const arr = [...prev];
+      const q = { ...arr[qIndex] };
+      const meta = normalizeMatrizMetadata(q.metadados_pergunta);
+      const config = [...meta.config_linhas];
+      const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
+
+      const nextIdx = (rowConfig.opcoes?.length ?? 0) + 1;
+      const newOpt = { valor: `opcao_${nextIdx}`, label: `Opção ${nextIdx}` };
+      rowConfig.opcoes = [...(rowConfig.opcoes ?? []), newOpt];
+
+      config[rowIndex] = rowConfig;
+      q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
+      arr[qIndex] = q;
+      return arr;
     });
   };
 
   const updateMatrizRowOption = (qIndex, rowIndex, optIndex, value) => {
-      setQuestions((prev) => {
-          const arr = [...prev];
-          const q = { ...arr[qIndex] };
-        const meta = normalizeMatrizMetadata(q.metadados_pergunta);
-        const config = [...meta.config_linhas];
-        const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
-          
-          const newOpts = [...(rowConfig.opcoes ?? [])];
-          if (newOpts[optIndex]) {
-          newOpts[optIndex] = {
+    setQuestions((prev) => {
+      const arr = [...prev];
+      const q = { ...arr[qIndex] };
+      const meta = normalizeMatrizMetadata(q.metadados_pergunta);
+      const config = [...meta.config_linhas];
+      const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
+
+      const newOpts = [...(rowConfig.opcoes ?? [])];
+      if (newOpts[optIndex]) {
+        newOpts[optIndex] = {
           ...newOpts[optIndex],
           label: value,
           valor: newOpts[optIndex]?.valor ?? `opcao_${optIndex + 1}`,
-          };
-          }
-          
-          rowConfig.opcoes = newOpts;
-          config[rowIndex] = rowConfig;
-        q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
-          arr[qIndex] = q;
-          return arr;
-      });
+        };
+      }
+
+      rowConfig.opcoes = newOpts;
+      config[rowIndex] = rowConfig;
+      q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
+      arr[qIndex] = q;
+      return arr;
+    });
   };
 
   const removeMatrizRowOption = (qIndex, rowIndex, optIndex) => {
-      setQuestions((prev) => {
-          const arr = [...prev];
-          const q = { ...arr[qIndex] };
-        const meta = normalizeMatrizMetadata(q.metadados_pergunta);
-        const config = [...meta.config_linhas];
-        const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
-          
-          const newOpts = (rowConfig.opcoes ?? []).filter((_, i) => i !== optIndex);
-          
-          rowConfig.opcoes = newOpts;
-          config[rowIndex] = rowConfig;
-        q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
-          arr[qIndex] = q;
-          return arr;
-      });
+    setQuestions((prev) => {
+      const arr = [...prev];
+      const q = { ...arr[qIndex] };
+      const meta = normalizeMatrizMetadata(q.metadados_pergunta);
+      const config = [...meta.config_linhas];
+      const rowConfig = { ...(config[rowIndex] ?? { tipo: "selecao_unica", opcoes: [] }) };
+
+      const newOpts = (rowConfig.opcoes ?? []).filter((_, i) => i !== optIndex);
+
+      rowConfig.opcoes = newOpts;
+      config[rowIndex] = rowConfig;
+      q.metadados_pergunta = normalizeMatrizMetaForQuestion(q, { ...meta, config_linhas: config });
+      arr[qIndex] = q;
+      return arr;
+    });
   };
 
   // Funções de DnD (Drag & Drop)
@@ -897,20 +897,20 @@ function EditTela() {
         }
 
         if (m?.titulo_linhas) {
-            for (let r = 0; r < (m.linhas || 0); r++) {
-                if (!m.titulo_linhas[r] || !m.titulo_linhas[r].trim()) {
-                     errors.push(`Pergunta ${idx + 1}: A Linha ${r + 1} precisa ter um título.`);
-                }
+          for (let r = 0; r < (m.linhas || 0); r++) {
+            if (!m.titulo_linhas[r] || !m.titulo_linhas[r].trim()) {
+              errors.push(`Pergunta ${idx + 1}: A Linha ${r + 1} precisa ter um título.`);
             }
+          }
         }
-        
+
         // Validation: Column Titles
         if (m?.titulo_colunas) {
-            for (let c = 0; c < (m.colunas || 0); c++) {
-                if (!m.titulo_colunas[c] || !m.titulo_colunas[c].trim()) {
-                     errors.push(`Pergunta ${idx + 1}: A Coluna ${c + 1} precisa ter um título.`);
-                }
+          for (let c = 0; c < (m.colunas || 0); c++) {
+            if (!m.titulo_colunas[c] || !m.titulo_colunas[c].trim()) {
+              errors.push(`Pergunta ${idx + 1}: A Coluna ${c + 1} precisa ter um título.`);
             }
+          }
         }
 
         m.config_linhas.forEach((configLinha, rowIndex) => {
@@ -936,13 +936,13 @@ function EditTela() {
   const save = async () => {
     setSuccess("");
     setError("");
-    
+
     const errs = validate();
     if (errs.length) {
       setError(errs.join("\n"));
       return;
     }
-    
+
     setSaving(true);
 
     const payload = questions.map((q, idx) => {
@@ -951,23 +951,23 @@ function EditTela() {
       const normalizedMatrizMeta = normalizeMatrizMetadataForSave(q?.metadados_pergunta);
 
       return ({
-      id: q?.id,
-      chave_pergunta: q?.chave_pergunta,
-      texto_pergunta: q?.texto,
-      tipo_resposta_esperada: q?.tipo,
-      ordem_pergunta: q?.ordem ?? idx + 1,
-      opcoes_resposta: normalizedOptions,
-      inativa: q?.inativa === true,
-      obrigatoria: q?.obrigatoria === true,
-      metadados_pergunta:
-        effectiveType === "MATRIZ"
-          ? q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONED_TYPE
-            ? { ...normalizedMatrizMeta, tipo_real: q?.metadados_pergunta?.tipo_real ?? "MATRIZ" }
-            : normalizedMatrizMeta
-          : q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE
-            ? normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, normalizedOptions)
-          : q?.metadados_pergunta ?? {}
-    });
+        id: q?.id,
+        chave_pergunta: q?.chave_pergunta,
+        texto_pergunta: q?.texto,
+        tipo_resposta_esperada: q?.tipo,
+        ordem_pergunta: q?.ordem ?? idx + 1,
+        opcoes_resposta: normalizedOptions,
+        inativa: q?.inativa === true,
+        obrigatoria: q?.obrigatoria === true,
+        metadados_pergunta:
+          effectiveType === "MATRIZ"
+            ? q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONED_TYPE
+              ? { ...normalizedMatrizMeta, tipo_real: q?.metadados_pergunta?.tipo_real ?? "MATRIZ" }
+              : normalizedMatrizMeta
+            : q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE
+              ? normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, normalizedOptions)
+              : q?.metadados_pergunta ?? {}
+      });
     });
 
     let detailsRes = { ok: true };
@@ -1017,14 +1017,14 @@ function EditTela() {
       }
 
     } else if (!detailsRes?.ok && !perguntasRes?.ok) {
-        Swal.fire({ title: "Erro", text: "Falha ao salvar tudo.", icon: "error" });
-        setError("Falha ao salvar detalhes e perguntas.");
+      Swal.fire({ title: "Erro", text: "Falha ao salvar tudo.", icon: "error" });
+      setError("Falha ao salvar detalhes e perguntas.");
     } else if (!detailsRes?.ok) {
-        Swal.fire({ title: "Erro Parcial", text: "Perguntas salvas, erro nos detalhes.", icon: "warning" });
-        setError("Perguntas salvas, mas falhou ao salvar detalhes.");
+      Swal.fire({ title: "Erro Parcial", text: "Perguntas salvas, erro nos detalhes.", icon: "warning" });
+      setError("Perguntas salvas, mas falhou ao salvar detalhes.");
     } else {
-        Swal.fire({ title: "Erro Parcial", text: "Detalhes salvos, erro nas perguntas.", icon: "warning" });
-        setError("Detalhes salvos, mas falhou ao salvar perguntas.");
+      Swal.fire({ title: "Erro Parcial", text: "Detalhes salvos, erro nas perguntas.", icon: "warning" });
+      setError("Detalhes salvos, mas falhou ao salvar perguntas.");
     }
   };
 
@@ -1033,36 +1033,46 @@ function EditTela() {
       <div className="w-full min-h-screen flex flex-col md:gap-8 gap-4 bg-linear-to-tr from-apollo-300 to-apollo-400 md:p-6 p-2 items-center">
         <div ref={scrollRef} className="bg-white w-full h-full rounded-2xl shadow-xl flex flex-col md:p-8 p-4 gap-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b pb-4 mb-6">
-            
+
             {/* Lado Esquerdo: Título */}
             <div className="flex flex-col">
-                <h1 className="font-extrabold text-3xl md:text-4xl text-gray-800">✍️ Editar Formulário</h1>
-                <p className="text-apollo-200/80 text-sm mt-1">
-                  ID: <span className="font-semibold">{id_form}</span>
-                </p>
+              <h1 className="font-extrabold text-3xl md:text-4xl text-gray-800">✍️ Editar Formulário</h1>
+              <p className="text-apollo-200/80 text-sm mt-1">
+                ID: <span className="font-semibold">{id_form}</span>
+              </p>
             </div>
 
             {/* Lado Direito: Botões (Estilo igual ao Painel e Lista) */}
             <div className="flex gap-2 w-full md:w-auto">
-                
-                {/* Botão Visualizar */}
-                <button
-                    type="button"
-                    onClick={() => navigate(`/forms-terapeuta/visualizar-formulario/${id_form}`)}
-                    className="flex-1 md:flex-none bg-apollo-200 hover:bg-apollo-300 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
-                    title="Visualizar modo leitura"
-                >
-                    👁️ Ver Formulário
-                </button>
 
-                {/* Botão Voltar */}
-                <button
-                    type="button"
-                    onClick={() => navigate('/forms-terapeuta/editar-formulario')}
-                    className="flex-1 md:flex-none bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 shadow-sm cursor-pointer flex items-center justify-center"
-                >
-                    Voltar
-                </button>
+              {/* Botão Editar Calculo */}
+              <button
+                type="button"
+                onClick={() => navigate(`/forms-terapeuta/editar-calculo/${id_form}`)}
+                className="flex-1 md:flex-none bg-apollo-500 hover:bg-apollo-600 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                title="Editar calculo da escala"
+              >
+                Editar cálculo
+              </button>
+
+              {/* Botão Visualizar */}
+              <button
+                type="button"
+                onClick={() => navigate(`/forms-terapeuta/visualizar-formulario/${id_form}`)}
+                className="flex-1 md:flex-none bg-apollo-200 hover:bg-apollo-300 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                title="Visualizar modo leitura"
+              >
+                👁️ Ver Formulário
+              </button>
+
+              {/* Botão Voltar */}
+              <button
+                type="button"
+                onClick={() => navigate('/forms-terapeuta/editar-formulario')}
+                className="flex-1 md:flex-none bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 shadow-sm cursor-pointer flex items-center justify-center"
+              >
+                Voltar
+              </button>
             </div>
           </div>
 
@@ -1089,13 +1099,13 @@ function EditTela() {
 
               {/* Ações de perguntas: adicionar nova */}
               <div className="grid md:grid-cols-2 grid-cols-1 items-center justify-between mb-2 gap-2">
-                    <h1 className="text-xl font-bold">📝 Perguntas</h1>
-                    <button
-                        className="self-start py-2 px-3 rounded-lg bg-gray-100 hover:bg-gray-200"
-                        onClick={addQuestion}
-                    >
-                        + Adicionar pergunta
-                    </button>
+                <h1 className="text-xl font-bold">📝 Perguntas</h1>
+                <button
+                  className="self-start py-2 px-3 rounded-lg bg-gray-100 hover:bg-gray-200"
+                  onClick={addQuestion}
+                >
+                  + Adicionar pergunta
+                </button>
               </div>
               {/* Barra de inserção ANTES da primeira pergunta */}
               <div
@@ -1121,427 +1131,429 @@ function EditTela() {
                 const conditionalBadges = conditionalBadgesByRef.get(questionRef) ?? [];
 
                 return (
-                <React.Fragment key={q?.id ?? q?.chave_pergunta ?? i}>
-                  {/* Indicador de inserção ANTES do card */}
-                  {dragOverIndex === i && dragOverEdge === "top" && (
-                    <div className="h-2 -my-1">
-                      <div className="h-1 rounded bg-apollo-200 animate-pulse"></div>
-                    </div>
-                  )}
-                  <div
-                    className={`draggable-card border rounded-xl p-4 shadow-sm transition-all duration-200 ${q?.metadados_pergunta?.tipo_real === "TEXTO_TOPICO" || q?.tipo === "TEXTO_TOPICO" ? " bg-linear-to-t from-purple-600/30 to-indigo-500/40" : null} ${q?.inativa === true ? "opacity-50" : ""} ${dragIndex === i ? "ring-2 ring-apollo-200 shadow-lg scale-[0.99] bg-gray-50" : ""} ${dragOverIndex === i ? "" : ""}`}
-                    data-q-index={i}
-                    onDragOver={(e) => onDragOver(i, e)}
-                    onDrop={(e) => onDrop(i, e)}
-                  >
-                    {/* Cabeçalho do card: arraste, índice e inativação */}
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="Arrastar para reordenar"
-                          className="px-2 py-1 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-500 cursor-grab active:cursor-grabbing select-none"
-                          draggable
-                          onDragStart={(e) => onDragStart(i, e)}
-                          onDragEnd={onDragEnd}
-                        >
-                          ⋮⋮
-                        </button>
-                        <span className="text-sm text-gray-500">Pergunta #{i + 1}</span>
-                        {isConditioned && (
-                          <span className="text-[10px] px-2 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold uppercase">
-                            CONDICIONADA
-                          </span>
-                        )}
-                        {conditionalBadges.map((badge, badgeIndex) => (
-                          <span
-                            key={`${questionRef}_${badgeIndex}`}
-                            className="text-[10px] px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 font-medium"
-                          >
-                            Condicional: {badge}
-                          </span>
-                        ))}
+                  <React.Fragment key={q?.id ?? q?.chave_pergunta ?? i}>
+                    {/* Indicador de inserção ANTES do card */}
+                    {dragOverIndex === i && dragOverEdge === "top" && (
+                      <div className="h-2 -my-1">
+                        <div className="h-1 rounded bg-apollo-200 animate-pulse"></div>
                       </div>
-                      <div className="flex gap-4 items-center">
-                      {q?.tipo !== "TEXTO_TOPICO" && q?.tipo !== "TEXTO_SUBTOPICO" && (
-                          <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer hover:text-apollo-200 transition-colors">
+                    )}
+                    <div
+                      className={`draggable-card border rounded-xl p-4 shadow-sm transition-all duration-200 ${q?.metadados_pergunta?.tipo_real === "TEXTO_TOPICO" || q?.tipo === "TEXTO_TOPICO" ? " bg-linear-to-t from-purple-600/30 to-indigo-500/40" : null} ${q?.inativa === true ? "opacity-50" : ""} ${dragIndex === i ? "ring-2 ring-apollo-200 shadow-lg scale-[0.99] bg-gray-50" : ""} ${dragOverIndex === i ? "" : ""}`}
+                      data-q-index={i}
+                      onDragOver={(e) => onDragOver(i, e)}
+                      onDrop={(e) => onDrop(i, e)}
+                    >
+                      {/* Cabeçalho do card: arraste, índice e inativação */}
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            aria-label="Arrastar para reordenar"
+                            className="px-2 py-1 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-500 cursor-grab active:cursor-grabbing select-none"
+                            draggable
+                            onDragStart={(e) => onDragStart(i, e)}
+                            onDragEnd={onDragEnd}
+                          >
+                            ⋮⋮
+                          </button>
+                          <span className="text-sm text-gray-500">Pergunta #{i + 1}</span>
+                          {isConditioned && (
+                            <span className="text-[10px] px-2 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold uppercase">
+                              CONDICIONADA
+                            </span>
+                          )}
+                          {conditionalBadges.map((badge, badgeIndex) => (
+                            <span
+                              key={`${questionRef}_${badgeIndex}`}
+                              className="text-[10px] px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 font-medium"
+                            >
+                              Condicional: {badge}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex gap-4 items-center">
+                          {q?.tipo !== "TEXTO_TOPICO" && q?.tipo !== "TEXTO_SUBTOPICO" && (
+                            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer hover:text-apollo-200 transition-colors">
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 accent-apollo-200 cursor-pointer"
+                                checked={q?.obrigatoria === true}
+                                onChange={(e) => updateField(i, "obrigatoria", e.target.checked)}
+                                disabled={q?.inativa === true}
+                              />
+                              Obrigatória
+                            </label>
+                          )}
+                          <label className="flex items-center gap-2 text-sm">
                             <input
                               type="checkbox"
-                              className="w-4 h-4 accent-apollo-200 cursor-pointer"
-                              checked={q?.obrigatoria === true}
-                              onChange={(e) => updateField(i, "obrigatoria", e.target.checked)}
-                              disabled={q?.inativa === true}
+                              checked={q?.inativa === true}
+                              onChange={(e) => updateField(i, "inativa", e.target.checked)}
                             />
-                            Obrigatória
+                            Inativar pergunta
                           </label>
-                        )}
-                        <label className="flex items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={q?.inativa === true}
-                            onChange={(e) => updateField(i, "inativa", e.target.checked)}
+                        </div>
+                      </div>
+
+                      {/* Conteúdo do card: texto e tipo */}
+                      <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
+                        <div className="flex flex-col gap-1">
+                          <label className="text-sm font-semibold">Texto da pergunta</label>
+                          <AdaptiveInput
+                            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
+                            value={q?.texto ?? ""}
+                            onChange={(val) => updateField(i, "texto", val)}
+                            disabled={q?.inativa === true}
+                            ariaLabel="Texto da pergunta"
+                            maxChars={60}
+                            ref={(el) => { inputRefs.current[i] = el; }}
                           />
-                          Inativar pergunta
-                        </label>
-                      </div>
-                    </div>
+                        </div>
 
-                  {/* Conteúdo do card: texto e tipo */}
-                  <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-sm font-semibold">Texto da pergunta</label>
-                      <AdaptiveInput
-                        className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
-                        value={q?.texto ?? ""}
-                        onChange={(val) => updateField(i, "texto", val)}
-                        disabled={q?.inativa === true}
-                        ariaLabel="Texto da pergunta"
-                        maxChars={60}
-                        ref={(el) => { inputRefs.current[i] = el; }}
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label className="text-sm font-semibold">Tipo</label>
-                      {isConditioned ? (
-                        <SingleSelect
-                          options={conditionedRealTypeOptions}
-                          value={conditionedRealTypeOptions.find((o) => o.value === effectiveType) ?? null}
-                          onChange={(opt) => {
-                            const newTipo = opt?.value ?? "TEXTO_LIVRE";
-                            updateConditionedRealType(i, newTipo);
-                          }}
-                          placeholder="Selecione o tipo real"
-                          isClearable={false}
-                          closeMenuOnSelect
-                          isDisabled={q?.inativa === true}
-                        />
-                      ) : (
-                        <SingleSelect
-                          options={tipoOptions}
-                          value={tipoOptions.find((o) => o.value === q?.tipo) ?? null}
-                          onChange={(opt) => {
-                            const newTipo = opt?.value ?? "TEXTO_LIVRE";
-                            updateField(i, "tipo", newTipo);
-                            if (newTipo === "TEXTO_TOPICO" || newTipo === "TEXTO_SUBTOPICO") {
-                                updateField(i, "obrigatoria", false);
-                            }
-                            
-                            // Template inicial caso Matriz seja selecionado
-                            if (newTipo === "MATRIZ" && (!q?.metadados_pergunta || !q.metadados_pergunta.tipo)) {
-                                updateField(i, "metadados_pergunta", normalizeMatrizMetadata(q?.metadados_pergunta));
-                            }
-
-                            if (!requiresOptions(newTipo)) {
-                              updateField(i, "opcoes", []);
-                            } else if (requiresOptions(newTipo) && (!q?.opcoes || q.opcoes.length === 0)) {
-                              updateField(i, "opcoes", [{ valor: "opcao_1", label: "Opção 1" }]);
-                            }
-
-                            if (newTipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE) {
-                              updateField(i, "metadados_pergunta", normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, q?.opcoes ?? [{ valor: "opcao_1", label: "Opção 1" }]));
-                            }
-                          }}
-                          placeholder="Selecione o tipo"
-                          isClearable={false}
-                          closeMenuOnSelect
-                          isDisabled={q?.inativa === true}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* MAtriZ/Tabela */}
-                  {effectiveType === "MATRIZ" && (
-                    <div className="mt-6 border border-zinc-200 rounded-xl p-5 bg-gray-50/50 shadow-sm">
-                       <h3 className="font-bold text-gray-800 text-lg border-b pb-2 mb-5">⚙️ Configuração da Matriz</h3>
-                       
-                       {/* Configurações básicas (Linhas, Colunas, Rodapé) */}
-                       <div className="flex flex-col gap-4 mb-6">
-                          <div className="flex gap-4 items-end flex-wrap">
-                            <div className="flex flex-col gap-1">
-                              <label className="text-xs font-semibold text-gray-600">Qtd. Linhas</label>
-                              <input 
-                                type="number" min="1" max="20"
-                                className="w-24 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-                                value={q?.metadados_pergunta?.linhas || 1}
-                                onChange={(e) => updateMatrizMeta(i, "linhas", e.target.value)}
-                                disabled={q?.inativa === true}
-                              />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              <label className="text-xs font-semibold text-gray-600">Qtd. Colunas</label>
-                              <input 
-                                type="number" min="1" max="20"
-                                className="w-24 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-                                value={q?.metadados_pergunta?.colunas || 1}
-                                onChange={(e) => updateMatrizMeta(i, "colunas", e.target.value)}
-                                disabled={q?.inativa === true}
-                              />
-                            </div>
-                          </div>
-                       </div>
-                          
-                       {/* Configuração Visual das Células (Tabela) */}
-                       <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-inner mt-4">
-                          <table className="w-full text-left bg-white border-collapse min-w-max">
-                            <thead>
-                              {/* 1ª Linha do Cabeçalho: Títulos Gerais */}
-                              <tr>
-                                <th className="p-3 bg-gray-50 border-b border-r border-gray-200 min-w-[150px] align-bottom">
-                                  <div className="flex flex-col gap-1">
-                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider text-center">Título das Linhas</label>
-                                    <input 
-                                      type="text"
-                                      className="w-full text-center bg-white border border-gray-300 rounded px-2 py-1 focus:border-apollo-200 focus:outline-none text-sm font-bold text-apollo-800 placeholder-gray-300"
-                                      placeholder="Ex: Linhas"
-                                      value={q?.metadados_pergunta?.titulo_geral_linhas || ""}
-                                      onChange={(e) => updateMatrizMeta(i, "titulo_geral_linhas", e.target.value)}
-                                      disabled={q?.inativa === true}
-                                    />
-                                  </div>
-                                </th>
-                                <th 
-                                  colSpan={q?.metadados_pergunta?.colunas || 1} 
-                                  className="p-3 bg-gray-50 border-b border-r border-gray-200 min-w-[150px] align-bottom"
-                                >
-                                  <div className="flex flex-col gap-1">
-                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Título das Colunas</label>
-                                    <input 
-                                      type="text"
-                                      className="w-full text-center bg-white border border-gray-300 rounded px-2 py-1 focus:border-apollo-200 focus:outline-none text-sm font-bold text-apollo-800 placeholder-gray-300"
-                                      placeholder="Ex: Colunas"
-                                      value={q?.metadados_pergunta?.titulo_geral_colunas || ""}
-                                      onChange={(e) => updateMatrizMeta(i, "titulo_geral_colunas", e.target.value)}
-                                      disabled={q?.inativa === true}
-                                    />
-                                  </div>
-                                </th>
-                              </tr>
-
-                              {/* 2ª Linha do Cabeçalho: Títulos Individuais das Colunas */}
-                              <tr>
-                                <th className="p-3 bg-gray-100 border-b border-r border-gray-200 text-xs font-medium text-gray-400 italic text-center">
-                                  (Nomes das Linhas abaixo)
-                                </th>
-                                {/* Títulos das Colunas */}
-                                {Array.from({ length: q?.metadados_pergunta?.colunas || 1 }).map((_, c) => (
-                                  <th key={c} className="p-2 bg-gray-50 border-b border-gray-200 text-center min-w-[180px]">
-                                    <input 
-                                      type="text"
-                                      className="w-full text-center bg-transparent border-b-2 border-transparent hover:border-gray-200 focus:border-apollo-200 focus:outline-none text-sm font-semibold text-gray-600 focus:text-apollo-600 transition-colors"
-                                      placeholder={`Coluna ${c + 1}`}
-                                      value={q?.metadados_pergunta?.titulo_colunas?.[c] || ""}
-                                      onChange={(e) => updateMatrizTitle(i, "coluna", c, e.target.value)}
-                                      disabled={q?.inativa === true}
-                                    />
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {Array.from({ length: q?.metadados_pergunta?.linhas || 1 }).map((_, r) => {
-                                const rowConfig = q?.metadados_pergunta?.config_linhas?.[r] ?? { tipo: "texto" };
-                                const typeLabel = MATRIZ_CELL_TYPES.find(t => t.id === rowConfig.tipo)?.label || "Texto";
-
-                                return (
-                                <tr key={r} className="hover:bg-gray-50/50">
-                                  {/* Título da Linha */}
-                                  <td className="p-2 border-b border-r border-gray-200 bg-gray-50 min-w-[150px]">
-                                    <input 
-                                      type="text"
-                                      className="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apollo-200 focus:outline-none text-sm font-bold text-gray-700"
-                                      value={q?.metadados_pergunta?.titulo_linhas?.[r] || `Linha ${r + 1}`}
-                                      onChange={(e) => updateMatrizTitle(i, "linha", r, e.target.value)}
-                                      disabled={q?.inativa === true}
-                                    />
-                                  </td>
-                                  
-                                  {/* Células: Nome do Tipo Selecionado */}
-                                  {Array.from({ length: q?.metadados_pergunta?.colunas || 1 }).map((_, c) => (
-                                      <td key={c} className="p-3 border-b border-gray-200 align-top min-w-[200px]">
-                                        <div className="flex items-center justify-center p-2 rounded bg-gray-50 border border-gray-200">
-                                            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                                                {typeLabel}
-                                            </span>
-                                        </div>
-                                      </td>
-                                  ))}
-                                </tr>
-                              )})}
-                            </tbody>
-                          </table>
-                       </div>
-                       
-                       {/* Configuração detalhada das Linhas (Pós Tabela) */}
-                       <div className="mt-8 flex flex-col gap-6">
-                           <h4 className="font-bold text-gray-800 text-lg border-b pb-2">⚙️ Configuração das Linhas</h4>
-                           {Array.from({ length: q?.metadados_pergunta?.linhas || 1 }).map((_, r) => {
-                               const rowConfig = q?.metadados_pergunta?.config_linhas?.[r] ?? { tipo: "texto", opcoes: [] };
-                               const currentTypeOption = MATRIZ_CELL_TYPES.map(t => ({ value: t.id, label: t.label })).find(o => o.value === rowConfig.tipo) ?? { value: "texto", label: "Texto" };
-                               const needsOptions = rowConfig.tipo === "selecao_unica" || rowConfig.tipo === "selecao_multipla";
-
-                               return (
-                                   <div key={r} className="p-4 bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col gap-4">
-                                       <div className="flex flex-col md:flex-row md:items-start gap-4 justify-between">
-                                            <div className="flex flex-col gap-1 mt-1">
-                                                <span className="font-bold text-gray-700 text-sm">
-                                                    {q?.metadados_pergunta?.titulo_linhas?.[r] || `Linha ${r + 1}`}
-                                                </span>
-                                                <span className="text-xs text-gray-400">Configuração individual</span>
-                                            </div>
-                                            <div className="w-full md:w-64">
-                                                <label className="text-sm font-semibold mb-1 block">Tipo da Linha</label>
-                                                <SingleSelect
-                                                    options={MATRIZ_CELL_TYPES.map(t => ({ value: t.id, label: t.label }))}
-                                                    value={currentTypeOption}
-                                                    onChange={(opt) => updateMatrizRowType(i, r, opt?.value)}
-                                                    placeholder="Selecione o tipo..."
-                                                    isClearable={false}
-                                                    isDisabled={q?.inativa === true}
-                                                />
-                                            </div>
-                                       </div>
-
-                                       {/* Se for seleção, mostra opções */}
-                                       {needsOptions && (
-                                           <div className="pt-2 border-t border-gray-100 flex flex-col gap-3">
-                                               <div className="flex items-center justify-between">
-                                                   <label className="text-sm font-semibold">Opções de Resposta</label>
-                                                   <button
-                                                      className="py-1 px-2 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-xs font-medium"
-                                                      onClick={() => addMatrizRowOption(i, r)}
-                                                      disabled={q?.inativa === true}
-                                                   >
-                                                      + Adicionar opção
-                                                   </button>
-                                               </div>
-                                               <div className="flex flex-col gap-2">
-                                                   {rowConfig.opcoes?.map((opt, optIndex) => (
-                                                       <div key={optIndex} className="flex items-center gap-2">
-                                                            <button
-                                                              type="button"
-                                                              className="h-8 w-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm shrink-0"
-                                                              onClick={() => removeMatrizRowOption(i, r, optIndex)}
-                                                              disabled={q?.inativa === true}
-                                                            >
-                                                              ×
-                                                            </button>
-                                                            <AdaptiveInput
-                                                                className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
-                                                                placeholder={`Opção ${optIndex + 1}`}
-                                                                value={opt.label || ""}
-                                                                onChange={(val) => updateMatrizRowOption(i, r, optIndex, val)}
-                                                                disabled={q?.inativa === true}
-                                                                ariaLabel={`Opção ${optIndex + 1}`}
-                                                                maxChars={60}
-                                                            />
-                                                       </div>
-                                                   ))}
-                                               </div>
-                                           </div>
-                                       )}
-                                   </div>
-                               );
-                           })}
-                       </div>
-                    </div>
-                  )}
-
-                  {/* Opções Convencionais */}
-                  {(requiresOptions(effectiveType) || q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE) && (
-                    <div className="mt-4 flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <label className="text-sm font-semibold">
-                          {q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE ? "Opções da condicional" : "Opções de resposta"}
-                        </label>
-                        <button
-                          className="py-1 px-2 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50"
-                          onClick={() => addOption(i)}
-                          disabled={q?.inativa === true}
-                        >
-                          + Adicionar opção
-                        </button>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {(q?.opcoes ?? []).map((o, j) => (
-                          <div key={j} className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              className="h-8 w-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                              onClick={() => removeOption(i, j)}
-                              disabled={q?.inativa === true}
-                            >
-                              ×
-                            </button>
-                            <AdaptiveInput
-                              className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
-                              placeholder="Label"
-                              value={o?.label ?? ""}
-                              onChange={(val) => updateOption(i, j, "label", val)}
-                              disabled={q?.inativa === true}
-                              ariaLabel="Label da opção"
-                              maxChars={40}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE && (
-                    <div className="mt-4 flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
-                      <h4 className="text-sm font-semibold text-indigo-800">Configuração da Condicional</h4>
-                      {(q?.opcoes ?? []).map((opt, optIndex) => {
-                        const optionLabel = String(opt?.label ?? `Opção ${optIndex + 1}`);
-                        const normalizedMeta = normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, q?.opcoes ?? []);
-                        const selectedIds = normalizedMeta?.condicoes?.[optionLabel] ?? [];
-                        const availableOptions = conditionalTargetOptions.filter((option) => option.value !== questionRef);
-                        const selectedOptions = availableOptions.filter((option) => selectedIds.includes(String(option.value)));
-
-                        return (
-                          <div key={`${questionRef}_opt_${optIndex}`} className="rounded-lg border border-indigo-100 bg-white p-3">
-                            <p className="text-xs font-semibold text-indigo-600">Caso seja "{optionLabel}"</p>
-                            <p className="text-[11px] text-gray-500 mb-2">Selecionar perguntas condicionadas</p>
-                            <MultiSelect
-                              options={availableOptions}
-                              value={selectedOptions}
-                              onChange={(newSelected) => updateConditionalAssociations(i, optionLabel, newSelected)}
-                              placeholder="Selecione perguntas condicionadas..."
-                              closeMenuOnSelect={false}
+                        <div className="flex flex-col gap-1">
+                          <label className="text-sm font-semibold">Tipo</label>
+                          {isConditioned ? (
+                            <SingleSelect
+                              options={conditionedRealTypeOptions}
+                              value={conditionedRealTypeOptions.find((o) => o.value === effectiveType) ?? null}
+                              onChange={(opt) => {
+                                const newTipo = opt?.value ?? "TEXTO_LIVRE";
+                                updateConditionedRealType(i, newTipo);
+                              }}
+                              placeholder="Selecione o tipo real"
+                              isClearable={false}
+                              closeMenuOnSelect
                               isDisabled={q?.inativa === true}
                             />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  </div>
-                  {/* Indicador de inserção DEPOIS do card */}
-                  {dragOverIndex === i && dragOverEdge === "bottom" && (
-                    <div className="h-2 -my-1">
-                      <div className="h-1 rounded bg-apollo-200 animate-pulse"></div>
-                    </div>
-                  )}
+                          ) : (
+                            <SingleSelect
+                              options={tipoOptions}
+                              value={tipoOptions.find((o) => o.value === q?.tipo) ?? null}
+                              onChange={(opt) => {
+                                const newTipo = opt?.value ?? "TEXTO_LIVRE";
+                                updateField(i, "tipo", newTipo);
+                                if (newTipo === "TEXTO_TOPICO" || newTipo === "TEXTO_SUBTOPICO") {
+                                  updateField(i, "obrigatoria", false);
+                                }
 
-                  {/* Barra de inserção ENTRE os cards (após o atual) */}
-                  <div
-                    className="relative my-2 h-6 group hover:bg-gray-50 rounded-md transition cursor-pointer"
-                    onClick={() => insertQuestionAt(i + 1)}
-                  >
-                    <div className="absolute inset-y-0 left-0 right-0 flex items-center">
-                      <div className="w-full h-px bg-gray-200"></div>
+                                // Template inicial caso Matriz seja selecionado
+                                if (newTipo === "MATRIZ" && (!q?.metadados_pergunta || !q.metadados_pergunta.tipo)) {
+                                  updateField(i, "metadados_pergunta", normalizeMatrizMetadata(q?.metadados_pergunta));
+                                }
+
+                                if (!requiresOptions(newTipo)) {
+                                  updateField(i, "opcoes", []);
+                                } else if (requiresOptions(newTipo) && (!q?.opcoes || q.opcoes.length === 0)) {
+                                  updateField(i, "opcoes", [{ valor: "opcao_1", label: "Opção 1" }]);
+                                }
+
+                                if (newTipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE) {
+                                  updateField(i, "metadados_pergunta", normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, q?.opcoes ?? [{ valor: "opcao_1", label: "Opção 1" }]));
+                                }
+                              }}
+                              placeholder="Selecione o tipo"
+                              isClearable={false}
+                              closeMenuOnSelect
+                              isDisabled={q?.inativa === true}
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* MAtriZ/Tabela */}
+                      {effectiveType === "MATRIZ" && (
+                        <div className="mt-6 border border-zinc-200 rounded-xl p-5 bg-gray-50/50 shadow-sm">
+                          <h3 className="font-bold text-gray-800 text-lg border-b pb-2 mb-5">⚙️ Configuração da Matriz</h3>
+
+                          {/* Configurações básicas (Linhas, Colunas, Rodapé) */}
+                          <div className="flex flex-col gap-4 mb-6">
+                            <div className="flex gap-4 items-end flex-wrap">
+                              <div className="flex flex-col gap-1">
+                                <label className="text-xs font-semibold text-gray-600">Qtd. Linhas</label>
+                                <input
+                                  type="number" min="1" max="20"
+                                  className="w-24 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+                                  value={q?.metadados_pergunta?.linhas || 1}
+                                  onChange={(e) => updateMatrizMeta(i, "linhas", e.target.value)}
+                                  disabled={q?.inativa === true}
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <label className="text-xs font-semibold text-gray-600">Qtd. Colunas</label>
+                                <input
+                                  type="number" min="1" max="20"
+                                  className="w-24 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+                                  value={q?.metadados_pergunta?.colunas || 1}
+                                  onChange={(e) => updateMatrizMeta(i, "colunas", e.target.value)}
+                                  disabled={q?.inativa === true}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Configuração Visual das Células (Tabela) */}
+                          <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-inner mt-4">
+                            <table className="w-full text-left bg-white border-collapse min-w-max">
+                              <thead>
+                                {/* 1ª Linha do Cabeçalho: Títulos Gerais */}
+                                <tr>
+                                  <th className="p-3 bg-gray-50 border-b border-r border-gray-200 min-w-[150px] align-bottom">
+                                    <div className="flex flex-col gap-1">
+                                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider text-center">Título das Linhas</label>
+                                      <input
+                                        type="text"
+                                        className="w-full text-center bg-white border border-gray-300 rounded px-2 py-1 focus:border-apollo-200 focus:outline-none text-sm font-bold text-apollo-800 placeholder-gray-300"
+                                        placeholder="Ex: Linhas"
+                                        value={q?.metadados_pergunta?.titulo_geral_linhas || ""}
+                                        onChange={(e) => updateMatrizMeta(i, "titulo_geral_linhas", e.target.value)}
+                                        disabled={q?.inativa === true}
+                                      />
+                                    </div>
+                                  </th>
+                                  <th
+                                    colSpan={q?.metadados_pergunta?.colunas || 1}
+                                    className="p-3 bg-gray-50 border-b border-r border-gray-200 min-w-[150px] align-bottom"
+                                  >
+                                    <div className="flex flex-col gap-1">
+                                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Título das Colunas</label>
+                                      <input
+                                        type="text"
+                                        className="w-full text-center bg-white border border-gray-300 rounded px-2 py-1 focus:border-apollo-200 focus:outline-none text-sm font-bold text-apollo-800 placeholder-gray-300"
+                                        placeholder="Ex: Colunas"
+                                        value={q?.metadados_pergunta?.titulo_geral_colunas || ""}
+                                        onChange={(e) => updateMatrizMeta(i, "titulo_geral_colunas", e.target.value)}
+                                        disabled={q?.inativa === true}
+                                      />
+                                    </div>
+                                  </th>
+                                </tr>
+
+                                {/* 2ª Linha do Cabeçalho: Títulos Individuais das Colunas */}
+                                <tr>
+                                  <th className="p-3 bg-gray-100 border-b border-r border-gray-200 text-xs font-medium text-gray-400 italic text-center">
+                                    (Nomes das Linhas abaixo)
+                                  </th>
+                                  {/* Títulos das Colunas */}
+                                  {Array.from({ length: q?.metadados_pergunta?.colunas || 1 }).map((_, c) => (
+                                    <th key={c} className="p-2 bg-gray-50 border-b border-gray-200 text-center min-w-[180px]">
+                                      <input
+                                        type="text"
+                                        className="w-full text-center bg-transparent border-b-2 border-transparent hover:border-gray-200 focus:border-apollo-200 focus:outline-none text-sm font-semibold text-gray-600 focus:text-apollo-600 transition-colors"
+                                        placeholder={`Coluna ${c + 1}`}
+                                        value={q?.metadados_pergunta?.titulo_colunas?.[c] || ""}
+                                        onChange={(e) => updateMatrizTitle(i, "coluna", c, e.target.value)}
+                                        disabled={q?.inativa === true}
+                                      />
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {Array.from({ length: q?.metadados_pergunta?.linhas || 1 }).map((_, r) => {
+                                  const rowConfig = q?.metadados_pergunta?.config_linhas?.[r] ?? { tipo: "texto" };
+                                  const typeLabel = MATRIZ_CELL_TYPES.find(t => t.id === rowConfig.tipo)?.label || "Texto";
+
+                                  return (
+                                    <tr key={r} className="hover:bg-gray-50/50">
+                                      {/* Título da Linha */}
+                                      <td className="p-2 border-b border-r border-gray-200 bg-gray-50 min-w-[150px]">
+                                        <input
+                                          type="text"
+                                          className="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apollo-200 focus:outline-none text-sm font-bold text-gray-700"
+                                          value={q?.metadados_pergunta?.titulo_linhas?.[r] || `Linha ${r + 1}`}
+                                          onChange={(e) => updateMatrizTitle(i, "linha", r, e.target.value)}
+                                          disabled={q?.inativa === true}
+                                        />
+                                      </td>
+
+                                      {/* Células: Nome do Tipo Selecionado */}
+                                      {Array.from({ length: q?.metadados_pergunta?.colunas || 1 }).map((_, c) => (
+                                        <td key={c} className="p-3 border-b border-gray-200 align-top min-w-[200px]">
+                                          <div className="flex items-center justify-center p-2 rounded bg-gray-50 border border-gray-200">
+                                            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                                              {typeLabel}
+                                            </span>
+                                          </div>
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  )
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Configuração detalhada das Linhas (Pós Tabela) */}
+                          <div className="mt-8 flex flex-col gap-6">
+                            <h4 className="font-bold text-gray-800 text-lg border-b pb-2">⚙️ Configuração das Linhas</h4>
+                            {Array.from({ length: q?.metadados_pergunta?.linhas || 1 }).map((_, r) => {
+                              const rowConfig = q?.metadados_pergunta?.config_linhas?.[r] ?? { tipo: "texto", opcoes: [] };
+                              const currentTypeOption = MATRIZ_CELL_TYPES.map(t => ({ value: t.id, label: t.label })).find(o => o.value === rowConfig.tipo) ?? { value: "texto", label: "Texto" };
+                              const needsOptions = rowConfig.tipo === "selecao_unica" || rowConfig.tipo === "selecao_multipla";
+
+                              return (
+                                <div key={r} className="p-4 bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col gap-4">
+                                  <div className="flex flex-col md:flex-row md:items-start gap-4 justify-between">
+                                    <div className="flex flex-col gap-1 mt-1">
+                                      <span className="font-bold text-gray-700 text-sm">
+                                        {q?.metadados_pergunta?.titulo_linhas?.[r] || `Linha ${r + 1}`}
+                                      </span>
+                                      <span className="text-xs text-gray-400">Configuração individual</span>
+                                    </div>
+                                    <div className="w-full md:w-64">
+                                      <label className="text-sm font-semibold mb-1 block">Tipo da Linha</label>
+                                      <SingleSelect
+                                        options={MATRIZ_CELL_TYPES.map(t => ({ value: t.id, label: t.label }))}
+                                        value={currentTypeOption}
+                                        onChange={(opt) => updateMatrizRowType(i, r, opt?.value)}
+                                        placeholder="Selecione o tipo..."
+                                        isClearable={false}
+                                        isDisabled={q?.inativa === true}
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Se for seleção, mostra opções */}
+                                  {needsOptions && (
+                                    <div className="pt-2 border-t border-gray-100 flex flex-col gap-3">
+                                      <div className="flex items-center justify-between">
+                                        <label className="text-sm font-semibold">Opções de Resposta</label>
+                                        <button
+                                          className="py-1 px-2 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-xs font-medium"
+                                          onClick={() => addMatrizRowOption(i, r)}
+                                          disabled={q?.inativa === true}
+                                        >
+                                          + Adicionar opção
+                                        </button>
+                                      </div>
+                                      <div className="flex flex-col gap-2">
+                                        {rowConfig.opcoes?.map((opt, optIndex) => (
+                                          <div key={optIndex} className="flex items-center gap-2">
+                                            <button
+                                              type="button"
+                                              className="h-8 w-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm shrink-0"
+                                              onClick={() => removeMatrizRowOption(i, r, optIndex)}
+                                              disabled={q?.inativa === true}
+                                            >
+                                              ×
+                                            </button>
+                                            <AdaptiveInput
+                                              className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
+                                              placeholder={`Opção ${optIndex + 1}`}
+                                              value={opt.label || ""}
+                                              onChange={(val) => updateMatrizRowOption(i, r, optIndex, val)}
+                                              disabled={q?.inativa === true}
+                                              ariaLabel={`Opção ${optIndex + 1}`}
+                                              maxChars={60}
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Opções Convencionais */}
+                      {(requiresOptions(effectiveType) || q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE) && (
+                        <div className="mt-4 flex flex-col gap-2">
+                          <div className="flex items-center justify-between">
+                            <label className="text-sm font-semibold">
+                              {q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE ? "Opções da condicional" : "Opções de resposta"}
+                            </label>
+                            <button
+                              className="py-1 px-2 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50"
+                              onClick={() => addOption(i)}
+                              disabled={q?.inativa === true}
+                            >
+                              + Adicionar opção
+                            </button>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            {(q?.opcoes ?? []).map((o, j) => (
+                              <div key={j} className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  className="h-8 w-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                                  onClick={() => removeOption(i, j)}
+                                  disabled={q?.inativa === true}
+                                >
+                                  ×
+                                </button>
+                                <AdaptiveInput
+                                  className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-gray-800 text-sm placeholder-gray-400 shadow-sm outline-none transition-all duration-200 focus:border-apollo-200 focus:ring-2 focus:ring-apollo-200/30 hover:border-apollo-200"
+                                  placeholder="Label"
+                                  value={o?.label ?? ""}
+                                  onChange={(val) => updateOption(i, j, "label", val)}
+                                  disabled={q?.inativa === true}
+                                  ariaLabel="Label da opção"
+                                  maxChars={40}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {q?.tipo === CONDITIONAL_CONSTANTS.CONDITIONAL_TYPE && (
+                        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
+                          <h4 className="text-sm font-semibold text-indigo-800">Configuração da Condicional</h4>
+                          {(q?.opcoes ?? []).map((opt, optIndex) => {
+                            const optionLabel = String(opt?.label ?? `Opção ${optIndex + 1}`);
+                            const normalizedMeta = normalizeConditionalMetadata(q?.metadados_pergunta ?? {}, q?.opcoes ?? []);
+                            const selectedIds = normalizedMeta?.condicoes?.[optionLabel] ?? [];
+                            const availableOptions = conditionalTargetOptions.filter((option) => option.value !== questionRef);
+                            const selectedOptions = availableOptions.filter((option) => selectedIds.includes(String(option.value)));
+
+                            return (
+                              <div key={`${questionRef}_opt_${optIndex}`} className="rounded-lg border border-indigo-100 bg-white p-3">
+                                <p className="text-xs font-semibold text-indigo-600">Caso seja "{optionLabel}"</p>
+                                <p className="text-[11px] text-gray-500 mb-2">Selecionar perguntas condicionadas</p>
+                                <MultiSelect
+                                  options={availableOptions}
+                                  value={selectedOptions}
+                                  onChange={(newSelected) => updateConditionalAssociations(i, optionLabel, newSelected)}
+                                  placeholder="Selecione perguntas condicionadas..."
+                                  closeMenuOnSelect={false}
+                                  isDisabled={q?.inativa === true}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); insertQuestionAt(i + 1); }}
-                      className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-full bg-white border border-gray-200 shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-gray-50"
+                    {/* Indicador de inserção DEPOIS do card */}
+                    {dragOverIndex === i && dragOverEdge === "bottom" && (
+                      <div className="h-2 -my-1">
+                        <div className="h-1 rounded bg-apollo-200 animate-pulse"></div>
+                      </div>
+                    )}
+
+                    {/* Barra de inserção ENTRE os cards (após o atual) */}
+                    <div
+                      className="relative my-2 h-6 group hover:bg-gray-50 rounded-md transition cursor-pointer"
+                      onClick={() => insertQuestionAt(i + 1)}
                     >
-                      + Adicionar pergunta aqui
-                    </button>
-                  </div>
-                </React.Fragment>
-              )})}
+                      <div className="absolute inset-y-0 left-0 right-0 flex items-center">
+                        <div className="w-full h-px bg-gray-200"></div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); insertQuestionAt(i + 1); }}
+                        className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-full bg-white border border-gray-200 shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-gray-50"
+                      >
+                        + Adicionar pergunta aqui
+                      </button>
+                    </div>
+                  </React.Fragment>
+                )
+              })}
 
               {/* Barra de inserção APÓS a última pergunta (fallback extra) */}
               {questions.length === 0 && (
@@ -1550,7 +1562,7 @@ function EditTela() {
 
               {/* Footer Action*/}
               <div className="flex flex-col sm:flex-row gap-3 justify-end mt-8 pt-6 border-t border-gray-100">
-                
+
                 {/* Botão Cancelar */}
                 <button
                   className="px-6 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors shadow-sm"

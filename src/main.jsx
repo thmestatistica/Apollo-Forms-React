@@ -49,6 +49,7 @@ import ListagemPendencias from './components/gestaoPendencias/ListagemPendencias
 import GestaoPendencias from './routes/terapeuta/GestaoPendencias.jsx'
 import { useAuth } from './hooks/useAuth.jsx'
 import GestaoEvolucao from './routes/terapeuta/GestaoEvolucao.jsx'
+import EditarCalculo from './routes/terapeuta/EditarCalculo.jsx'
 
 // --- Configuração simples das Rotas com createBrowserRouter ---
 const router = createBrowserRouter([
@@ -94,6 +95,10 @@ const router = createBrowserRouter([
                         {
                             element: <VisualizarFormulario />,
                             path: 'visualizar-formulario/:id' 
+                        },
+                        {
+                            element: <EditarCalculo />,
+                            path: 'editar-calculo/:id'
                         },
                         {
                             element: <VisualizarListaFormulario />,
