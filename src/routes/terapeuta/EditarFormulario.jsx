@@ -42,7 +42,7 @@ import {
 } from "../../utils/form/conditionalQuestions.js";
 import { OPCOES_ESPECIALIDADES } from "../../utils/_geral/commonUtils.js";
 
-export const FORMULARIOS_EXCECAO = [53, 118, 23, 69, 26, 67];
+export const FORMULARIOS_EXCECAO = [53, 118, 23, 69, 26, 67, 33];
 export const IDS_COM_ESCORE = Object.keys(scaleProcessors).map(Number).filter(id => !FORMULARIOS_EXCECAO.includes(id));
 
 const OPCOES_DIAGNOSTICOS = [
